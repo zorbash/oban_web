@@ -327,6 +327,15 @@ defmodule Oban.Web.Pages.Jobs.IndexTest do
       assert has_element?(live, "#new-job-button[aria-disabled]")
     end
 
+    test "worker field suggests known worker modules", %{live: live} do
+      html =
+        live
+        |> element("#new-job-button")
+        |> render_click()
+
+      assert has_fragment?(html, ~s(datalist#worker-options option[value="Oban.Web.Test.Worker"]))
+    end
+
     test "creates a job with all options", %{live: live} do
       gossip(node: "web-1", queue: "alpha")
       gossip(node: "web-1", queue: "gamma")

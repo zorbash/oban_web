@@ -54,10 +54,11 @@ defmodule Oban.Web.Jobs.NewComponent do
                   phx-submit="create-job"
                   phx-target={@myself}
                 >
-                  <.form_field
+                  <.combobox_field
                     label="Worker"
                     name="worker"
                     value={@form.worker}
+                    options={@workers}
                     placeholder="MyApp.Workers.SomeWorker"
                     required={true}
                   />
@@ -132,6 +133,7 @@ defmodule Oban.Web.Jobs.NewComponent do
       socket
       |> assign(assigns)
       |> assign_new(:form, fn -> default_form() end)
+      |> assign_new(:workers, fn -> list_worker_modules() end)
 
     {:ok, socket}
   end
@@ -219,6 +221,22 @@ defmodule Oban.Web.Jobs.NewComponent do
     @fields
     |> Map.new(&{&1, ""})
     |> Map.put(:args, "{}")
+  end
+
+  defp list_worker_modules do
+    for {app, _desc, _vsn} <- Application.loaded_applications(),
+        {:ok, modules} <- [:application.get_key(app, :modules)],
+        module <- modules,
+        worker_module?(module) do
+      inspect(module)
+    end
+    |> Enum.sort()
+  end
+
+  defp worker_module?(module) do
+    Code.ensure_loaded?(module) and
+      function_exported?(module, :perform, 1) and
+      Oban.Worker in List.wrap(module.module_info(:attributes)[:behaviour])
   end
 
   defp parse_worker(worker) when is_binary(worker) and worker != "" do
